@@ -1,0 +1,24 @@
+name: Build iOS Simulator App
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q PianKe.zip
+      - run: xcodebuild -version
+      - run: |
+          cd PianKe
+          xcodebuild -project PianKe.xcodeproj -scheme PianKe \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PianKe-simulator-app
+          path: PianKe/build/Build/Products/Debug-iphonesimulator/PianKe.app
+          if-no-files-found: error
