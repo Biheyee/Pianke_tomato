@@ -1,0 +1,45 @@
+workflows:
+  ios-simulator:
+    name: Build PianKe Simulator App
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Locate project
+        script: |
+          set -e
+          if [ -f PianKe.zip ]; then
+            unzip -q PianKe.zip
+          fi
+          if [ -f PianKe.xcodeproj/project.pbxproj ]; then
+            echo "." > .project_dir
+          elif [ -f PianKe/PianKe.xcodeproj/project.pbxproj ]; then
+            echo "PianKe" > .project_dir
+          else
+            echo "PianKe.xcodeproj not found"
+            exit 1
+          fi
+      - name: Build simulator app
+        script: |
+          set -e
+          ROOT=$(pwd)
+          PROJECT_DIR=$(cat .project_dir)
+          cd "$PROJECT_DIR"
+          xcodebuild -version
+          xcodebuild \
+            -project PianKe.xcodeproj \
+            -scheme PianKe \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+          mkdir -p "$ROOT/artifacts"
+          cp -R build/Build/Products/Debug-iphonesimulator/PianKe.app "$ROOT/artifacts/"
+          cd "$ROOT/artifacts"
+          zip -qry PianKe-simulator.zip PianKe.app
+    artifacts:
+      - artifacts/PianKe-simulator.zip
